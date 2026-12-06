@@ -1,6 +1,10 @@
 namespace Todos.ViewModels;
 
-using Models;
+// using System.Collections;
+
+// using Models;
+
+using Data.Entities;
 
 public class TodosIndexModel 
 {
@@ -13,5 +17,5 @@ public class TodosIndexModel
   //   new() { Title = "Baz", Details = "Baz details", Completed = true },
   // ];
 
-  public IReadOnlyList<Todo> Todos { get; set; } = [];
+  public IEnumerable<Todo> Todos { get; set; } = [];
 }

@@ -1,0 +1,15 @@
+@inherits RazorSlice<TodosIndexModel>
+@implements IUsesLayout<Layout, LayoutModel>
+
+<ul>
+  @foreach (var todo in Model.Todos)
+  {
+    <li>
+      @todo.Title
+    </li>
+  }
+</ul>
+
+@functions {
+  public LayoutModel LayoutModel => new("Todos");
+}

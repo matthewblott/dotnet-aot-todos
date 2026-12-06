@@ -17,4 +17,17 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageReference Include="RazorSlices" Version="0.12.2" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Todos.Generators" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference
+      Include="..\generators\generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+
 </Project>
