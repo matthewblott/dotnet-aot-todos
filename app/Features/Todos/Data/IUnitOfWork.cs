@@ -1,4 +1,6 @@
-using Todos.Data.Repositories.Interfaces;
+namespace Todos.Features.Todos.Data;
+
+using Features.Todos.Data.Repositories.Interfaces;
 
 public interface IUnitOfWork : IDisposable
 {

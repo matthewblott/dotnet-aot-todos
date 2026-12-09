@@ -1,13 +1,16 @@
+namespace Todos.Features.Auth.Data;
+
 using System.Data;
-using Todos.Data.Repositories.Implementations;
-using Todos.Data.Repositories.Interfaces;
+using Features.Auth.Data.Repositories.Implementations;
+using Features.Auth.Data.Repositories.Interfaces;
 
 public class UnitOfWork : IUnitOfWork
 {
   private readonly IDbConnection _connection;
   private IDbTransaction _transaction;
-  private readonly ITodoRepository _todoRepository;
-  
+  private readonly IUserRepository _userRepository;
+  private readonly ISessionRepository _sessionRepository;
+
   private bool _disposed;
 
   public UnitOfWork(IDbConnection connection)
@@ -15,11 +18,13 @@ public class UnitOfWork : IUnitOfWork
     _connection = connection;
     _connection.Open();
     _transaction = _connection.BeginTransaction();
-    _todoRepository = new TodoRepository(_transaction);
+    _userRepository = new UserRepository(_transaction);
+    _sessionRepository = new SessionRepository(_transaction);
   }
 
-  public ITodoRepository TodoRepository => _todoRepository;
-  
+  public IUserRepository UserRepository => _userRepository;
+  public ISessionRepository SessionRepository => _sessionRepository; 
+
   public void Commit()
   {
     ObjectDisposedException.ThrowIf(_disposed, this);

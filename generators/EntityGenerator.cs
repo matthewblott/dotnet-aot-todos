@@ -1,16 +1,22 @@
+namespace Todos.Generators;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Todos.Generators;
-
 [Generator]
 public sealed class EntityGenerator : IIncrementalGenerator
 {
-  private const string AttributeSource = """
-    namespace Todos.Generators;
+  private const string generatorsNamespace = "Todos.Generators";
+  private const string dataNamespace = "Todos.Features.Todos.Data";
+  private const string entitiesNamespace = $"{dataNamespace}.Entities";
+  private const string repositoriesNamespace = $"{dataNamespace}.Repositories";
+  private const string implementationsNamespace = $"{repositoriesNamespace}.Implementations";
+
+  private const string AttributeSource = $$"""
+    namespace {{generatorsNamespace}};
     [System.AttributeUsage(System.AttributeTargets.Class)]
     internal sealed class EntityAttribute : System.Attribute { }
     """;
@@ -18,10 +24,10 @@ public sealed class EntityGenerator : IIncrementalGenerator
   public void Initialize(IncrementalGeneratorInitializationContext ctx)
   {
     ctx.RegisterPostInitializationOutput(c =>
-      c.AddSource("Todos.Generators.EntityAttribute.g.cs", AttributeSource));
+      c.AddSource($"{generatorsNamespace}.EntityAttribute.g.cs", AttributeSource));
 
     var entities = ctx.SyntaxProvider.ForAttributeWithMetadataName(
-      "Todos.Generators.EntityAttribute",
+      $"{generatorsNamespace}.EntityAttribute",
       predicate: (node, _) => node is ClassDeclarationSyntax,
       transform: (gc, _) => (INamedTypeSymbol)gc.TargetSymbol);
 
@@ -62,9 +68,9 @@ public sealed class EntityGenerator : IIncrementalGenerator
 
     return $$"""
       using Humanizer;
-      using Todos.Generators;
-      using Todos.Data.Entities;
-      using Todos.Data.Repositories.Implementations;
+      using {{generatorsNamespace}};
+      using {{entitiesNamespace}};
+      using {{implementationsNamespace}};
 
       namespace {{type.ContainingNamespace.ToDisplayString()}};
 
@@ -147,4 +153,3 @@ public sealed class EntityGenerator : IIncrementalGenerator
   }
 
 }
-

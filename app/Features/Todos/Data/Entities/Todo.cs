@@ -1,4 +1,4 @@
-namespace Todos.Data.Entities;
+namespace Todos.Features.Todos.Data.Entities;
 
 [Entity]
 public partial class Todo

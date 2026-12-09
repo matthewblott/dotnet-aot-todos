@@ -1,4 +1,4 @@
-namespace Todos.Data.Repositories.Implementations;
+namespace Todos.Features.Todos.Data.Repositories.Implementations;
 
 using System.Data;
 using Entities;

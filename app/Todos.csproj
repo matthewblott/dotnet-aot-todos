@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <InvariantGlobalization>true</InvariantGlobalization>
     <PublishAot>true</PublishAot>
+    <RootNamespace>Todos</RootNamespace>
 
     <!-- See "Route-handler TempData" at:
     https://github.com/DamianEdwards/RazorSlices -->
@@ -14,7 +15,9 @@
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Dapper.Extensions.SQLite" Version="5.6.0" />
     <PackageReference Include="Humanizer" Version="3.0.10" />
+    <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageReference Include="Otp.NET" Version="1.4.1" />
     <PackageReference Include="RazorSlices" Version="0.12.2" />
   </ItemGroup>
 
@@ -23,11 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference
-      Include="..\generators\generators.csproj"
-      OutputItemType="Analyzer"
-      ReferenceOutputAssembly="false"
-    />
+    <ProjectReference Include="..\generators\generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

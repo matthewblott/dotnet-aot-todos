@@ -1,4 +1,4 @@
-namespace Todos.Data.Repositories.Interfaces;
+namespace Todos.Features.Auth.Data.Repositories.Interfaces;
 
 public interface IRepositoryBase<T> where T : class
 {

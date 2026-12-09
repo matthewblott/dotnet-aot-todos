@@ -1,4 +1,4 @@
-namespace Todos.Data.Entities;
+namespace Todos.Features.Auth.Data.Entities;
 
 using System.Data;
 

@@ -1,39 +1,73 @@
-using Todos.Models;
+using System.Security.Claims;
+using Dapper;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Todos.ViewModels;
 using Todos.Slices;
 using System.Data.SQLite;
+using Todos.Features.Todos.Data;
+using IAuthUnitOfWork = Todos.Features.Auth.Data.IUnitOfWork;
+using AuthUnitOfWork = Todos.Features.Auth.Data.UnitOfWork;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
 builder.Services.AddOpenApi();
 
 // AppContext.BaseDirectory,
-var solutionDirectory = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-var databasePath = Path.Combine(solutionDirectory, "storage", "todos.sqlite3");
-var connectionString = $"Data Source={databasePath}";
+var solutionFolder = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+var storageFolder = Path.Combine(solutionFolder, "storage");
+var todosPath = Path.Combine(storageFolder, "todos.sqlite3"); 
+var connectionString = $"Data Source={todosPath}";
 
-using var work = new UnitOfWork(new SQLiteConnection(connectionString));
+builder.Services.AddScoped<IUnitOfWork>(_ =>
+  new UnitOfWork(new SQLiteConnection(connectionString)));
+
+var authPath = Path.Combine(storageFolder, "auth.sqlite3"); 
+var authConnectionString = $"Data Source={authPath}";
+
+builder.Services.AddScoped<IAuthUnitOfWork>(_ =>
+  new AuthUnitOfWork(new SQLiteConnection(authConnectionString)));
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+  .AddCookie(options =>
+  {
+    options.LoginPath = "/sign-in";
+    options.ExpireTimeSpan = TimeSpan.FromDays(30);
+    // The cookie is only valid while its session row still exists.
+    options.Events.OnValidatePrincipal = async context =>
+    {
+      var deviceToken = context.Principal?.FindFirstValue("DeviceToken");
+      using var db = new SQLiteConnection(authConnectionString);
+      var count = await db.ExecuteScalarAsync<long>(
+        "select count(*) from Sessions where DeviceToken = @deviceToken", new { deviceToken });
+      if (count == 0)
+      {
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync();
+      }
+    };
+  });
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseStaticFiles();
 
-var homeModel = new HomeModel(DateTime.Now);
-app.MapGet("/home", () => Home.Create(homeModel));
+// auth/sign-in (get)
+// auth/sign-in (post)
+// auth/verify (get)
+// auth/verify (post)
+// auth/guest
+// auth/add-email (get)
+// auth/add-email (post)
+// auth/add-email/verify
+// auth/sign-out (post)
 
-var todos = work.TodoRepository.All();
+app.MapGet("/home", () => Home.Create(new HomeModel(DateTime.Now)));
 
-// IReadOnlyList<Todo> todos =
-// [
-//   new() { Title = "Foo", Details = "Foo details", Completed = false },
-//   new() { Title = "Bar", Details = "Bar details", Completed = false },
-//   new() { Title = "Baz", Details = "Baz details", Completed = true },
-// ];
-
-var todosIndexModel = new TodosIndexModel { Todos = todos };
-
-app.MapGet("/todos", () => Todos.Slices.Todos.Index.Create(todosIndexModel));
+Todos.Features.Auth.Routes.MapRoutes(app);
+Todos.Features.Todos.Routes.MapRoutes(app);
 
 app.Run();
-
-work.Dispose();
