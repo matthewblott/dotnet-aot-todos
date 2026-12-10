@@ -1,9 +1,7 @@
 namespace Todos.Features.Auth;
 
-using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using Dapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using OtpNet;
@@ -14,6 +12,8 @@ using Features.Auth.Data.Entities;
 
 public static partial class Routes
 {
+  static Totp NewTotp(string secret) => new(Base32Encoding.ToBytes(secret), step: 300);
+
   public static void MapRoutes(IEndpointRouteBuilder app)
   {
     app.MapGet("/sign-in", SignIn);
@@ -33,39 +33,27 @@ public static partial class Routes
     var task = context.Request.ReadFormAsync();
     var form = task.Result;
     var email = form["email"].ToString().Trim().ToLowerInvariant();
-
-    var user = work.UserRepository.Find(email);
-
-    if(user is null) {
-      user = new User
-      {
-        Email = email
-      };
-
-      work.UserRepository.Add(user);
+    var users = work.UserRepository.FindByEmail(email);
+    var isNew = !users.Any();
+    // var now = DateTime.Now;
+    // var user = isNew ? new User{ Email = email, CreatedAt = now, UpdatedAt = now } : users.First();
+    var user = isNew ? new User{ Email = email } : users.First();
+    
+    if(isNew)
+    {
+      user.UserId = Convert.ToInt32(work.UserRepository.Add(user));
     }
-    else {
 
-    } 
+    if (string.IsNullOrEmpty(user.OtpSecret))
+    {
+      user.OtpSecret = Base32Encoding.ToString(KeyGeneration.GenerateRandomKey(20));
+      work.UserRepository.Update(user);
+    }
+    
+    work.Commit();
+    
+    var code = NewTotp(user.OtpSecret).ComputeTotp();
 
-    // await db.ExecuteAsync(
-    //   "insert into Users (Email) select @email where not exists (select 1 from Users where Email = @email)",
-    //   new { email });
-
-    // var user = await db.QuerySingleAsync<User>(
-    //   "select UserId, OtpSecret from Users where Email = @email", new { email });
-
-    // var secret = user.OtpSecret;
-    // if (secret is null)
-    // {
-    //   secret = Base32Encoding.ToString(KeyGeneration.GenerateRandomKey(20));
-    //   await db.ExecuteAsync(
-    //     "update Users set OtpSecret = @secret, UpdatedAt = current_timestamp where UserId = @UserId",
-    //     new { secret, user.UserId });
-    // }
-
-    // var code = NewTotp(secret).ComputeTotp();
-    var code = "123456"; 
     Console.WriteLine($"OTP for {email}: {code}");
     
     context.Response.Redirect("/verify");
@@ -76,51 +64,69 @@ public static partial class Routes
     return Slices.Auth.Verify.Create();
   }
 
-  private static void VerifyCode(HttpContext context)
+  private static void VerifyCode(HttpContext context, IUnitOfWork work)
   {
     var task = context.Request.ReadFormAsync();
     var form = task.Result;
-    // var email = form["email"].ToString();
+    var email = form["email"].ToString();
+    var users = work.UserRepository.FindByEmail(email);
+    var isNew = !users.Any();
+    
+    if(isNew)
+    {
+      // User doesn't exist for the supplied email
+      return;
+    }
+
+    var user = users.First();
     var code = form["code"].ToString().Trim();
+    
+    var isValid = NewTotp(user.OtpSecret).VerifyTotp(code, out _, new VerificationWindow(previous: 1));      
+    
+    if(!isValid)
+    {
+      // The supplied code isn't valid
+      return;
+    }
+    
+    user.OtpEnabled = true;
+    user.UpdatedAt = DateTime.Now;
+    
+    work.UserRepository.Update(user);
 
-    // var user = await db.QuerySingleOrDefaultAsync<User>(
-    //   "select UserId, OtpSecret from Users where Email = @email", new { email });
+    var deviceToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
-    // if (user?.OtpSecret is null ||
-    //   !NewTotp(user.OtpSecret).VerifyTotp(code, out _, new VerificationWindow(previous: 1)))
-    // {
-    //   return VerifyPage(email, "That code is not valid.");
-    // }
+    var session = new Session
+    {
+      Devicetoken = deviceToken,
+      UserId = user.UserId,
+    };
 
-    // await db.ExecuteAsync(
-    //   "update Users set OtpEnabled = 1, UpdatedAt = current_timestamp where UserId = @UserId", new { user.UserId });
-    //
-    // var deviceToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-    // await db.ExecuteAsync(
-    //   "insert into Sessions (DeviceToken, UserId) values (@deviceToken, @UserId)", new { deviceToken, user.UserId });
+    work.SessionRepository.Add(session);
+    work.Commit();
 
-    // var identity = new ClaimsIdentity(
-    //   [
-    //     new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-    //       new Claim(ClaimTypes.Email, email),
-    //       new Claim("DeviceToken", deviceToken),
-    //     ],
-    //   CookieAuthenticationDefaults.AuthenticationScheme);
-    // await http.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
+    var identity = new ClaimsIdentity(
+      [
+        new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+        new Claim(ClaimTypes.Email, email),
+        new Claim("DeviceToken", deviceToken),
+      ],
+      CookieAuthenticationDefaults.AuthenticationScheme
+    );
 
-    context.Response.Redirect("/");
+    context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
+    // context.Response.Redirect("/");
   }
 
-  private static RazorSlice SignOut()
+  private static RazorSlice SignOut(HttpContext context, IUnitOfWork work)
   {
+    var deviceToken = context.User.FindFirstValue("DeviceToken");
+    
+    work.SessionRepository.DeleteByToken(deviceToken);
+    work.Commit();  
+    context.SignOutAsync();
+
     return Slices.Auth.SignOut.Create();
-  }
-
-  private static IResult SeeOther(HttpContext context, string location)
-  {
-    context.Response.StatusCode = StatusCodes.Status303SeeOther;
-    context.Response.Headers.Location = location;
-    return Results.Empty;
   }
 
 }

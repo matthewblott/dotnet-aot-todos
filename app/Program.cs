@@ -37,10 +37,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.Events.OnValidatePrincipal = async context =>
     {
       var deviceToken = context.Principal?.FindFirstValue("DeviceToken");
-      using var db = new SQLiteConnection(authConnectionString);
-      var count = await db.ExecuteScalarAsync<long>(
-        "select count(*) from Sessions where DeviceToken = @deviceToken", new { deviceToken });
-      if (count == 0)
+      var work = new AuthUnitOfWork(new SQLiteConnection(authConnectionString));
+      var sessions = work.SessionRepository.FindByToken(deviceToken ?? string.Empty);
+      var sessionExists = sessions.Any();
+      work.Dispose();
+
+      // using var db = new SQLiteConnection(authConnectionString);
+      // var count = await db.ExecuteScalarAsync<long>(
+      //   "select count(*) from Sessions where DeviceToken = @deviceToken", new { deviceToken });
+
+      if (!sessionExists)
+      // if (count == 0)
       {
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync();

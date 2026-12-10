@@ -19,7 +19,7 @@ public abstract class RepositoryBase<T>(IDbTransaction transaction) where T : cl
     $"update {T.TableName} set {string.Join(",", T.UpdateColumns.Select(c => $"{c}=@{c}"))} " +
     $"where {T.IdColumn}=@id";
 
-    private IDbCommand Cmd(string sql)
+  public IDbCommand Cmd(string sql)
   {
     var cmd = Connection.CreateCommand();
     cmd.Transaction = Transaction;
