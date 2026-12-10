@@ -14,6 +14,11 @@ public static partial class Routes
 {
   static Totp NewTotp(string secret) => new(Base32Encoding.ToBytes(secret), step: 300);
 
+  // auth/guest
+  // auth/add-email (get)
+  // auth/add-email (post)
+  // auth/add-email/verify
+
   public static void MapRoutes(IEndpointRouteBuilder app)
   {
     app.MapGet("/sign-in", SignIn);
@@ -21,6 +26,7 @@ public static partial class Routes
     app.MapGet("/verify", EnterCode);
     app.MapPost("/verify", VerifyCode);
     app.MapGet("/sign-out", SignOut);
+    app.MapPost("/sign-out", DeleteSession);
   }
 
   private static RazorSlice SignIn()
@@ -35,8 +41,6 @@ public static partial class Routes
     var email = form["email"].ToString().Trim().ToLowerInvariant();
     var users = work.UserRepository.FindByEmail(email);
     var isNew = !users.Any();
-    // var now = DateTime.Now;
-    // var user = isNew ? new User{ Email = email, CreatedAt = now, UpdatedAt = now } : users.First();
     var user = isNew ? new User{ Email = email } : users.First();
     
     if(isNew)
@@ -51,7 +55,7 @@ public static partial class Routes
     }
     
     work.Commit();
-    
+
     var code = NewTotp(user.OtpSecret).ComputeTotp();
 
     Console.WriteLine($"OTP for {email}: {code}");
@@ -115,18 +119,24 @@ public static partial class Routes
     );
 
     context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
-    // context.Response.Redirect("/");
+    context.Response.Redirect("/");
   }
 
-  private static RazorSlice SignOut(HttpContext context, IUnitOfWork work)
+  private static RazorSlice SignOut()
   {
-    var deviceToken = context.User.FindFirstValue("DeviceToken");
+    return Slices.Auth.SignOut.Create();
+  }
+
+  private static void DeleteSession(HttpContext context, IUnitOfWork work)
+  {
+    var deviceToken = context.User.FindFirstValue("DeviceToken") ?? string.Empty;
+    var session = work.SessionRepository.FindByToken(deviceToken).FirstOrDefault()!;
     
-    work.SessionRepository.DeleteByToken(deviceToken);
+    work.SessionRepository.Remove(session);
+    // work.SessionRepository.DeleteByToken(deviceToken);
     work.Commit();  
     context.SignOutAsync();
-
-    return Slices.Auth.SignOut.Create();
+    context.Response.Redirect("/");
   }
 
 }
