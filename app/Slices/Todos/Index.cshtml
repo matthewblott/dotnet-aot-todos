@@ -1,11 +1,13 @@
-@inherits RazorSlice<Todos.Features.Todos.Models.TodosIndexModel>
+@inherits RazorSlice<Todos.Features.Todos.Models.IndexModel>
 @implements IUsesLayout<Layout, LayoutModel>
 
 <ul>
   @foreach (var todo in Model.Todos)
   {
     <li>
-      @todo.Title
+      <a href="/todos/@todo.TodoId">
+        @todo.Title
+      </a>
     </li>
   }
 </ul>

@@ -1,0 +1,18 @@
+@inherits RazorSlice<Todos.Features.Todos.Models.NewModel>
+@implements IUsesLayout<Layout, LayoutModel>
+
+<form action="/todos" method="post">
+  <label>Title
+    <input name="Title" value="@Model.Todo.Title">
+  </label>
+  <label>Details
+    <textarea name="Details">
+      @Model.Todo.Details
+    </textarea>
+  </label>
+  <button>Save</button>
+</form>
+
+@functions {
+  public LayoutModel LayoutModel => new("New Todo");
+}

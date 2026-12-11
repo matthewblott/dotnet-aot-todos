@@ -9,6 +9,8 @@ using RazorSlices;
 using Microsoft.AspNetCore.Http;
 using Features.Auth.Data;
 using Features.Auth.Data.Entities;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
 
 public static partial class Routes
 {
@@ -31,15 +33,19 @@ public static partial class Routes
     app.MapPost("/sign-out", SignOut);
   }
 
-  private static RazorSlice ShowSignIn()
+  private static RazorSlice<AntiforgeryTokenSet> ShowSignIn(HttpContext context, IAntiforgery antiforgery)
   {
-    return Slices.Auth.SignIn.Create();
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    return Slices.Auth.SignIn.Create(tokens);
   }
 
-  private static void SignIn(HttpContext context, IUnitOfWork work)
+  private static IResult SignIn(HttpContext context, IFormCollection form, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
-    var task = context.Request.ReadFormAsync();
-    var form = task.Result;
+    if (!antiforgery.IsRequestValidAsync(context).GetAwaiter().GetResult())
+    {
+      return Results.BadRequest();
+    }
+
     var email = form["email"].ToString().Trim().ToLowerInvariant();
     var users = work.UserRepository.FindByEmail(email);
     var isNew = !users.Any();
@@ -62,7 +68,7 @@ public static partial class Routes
 
     Console.WriteLine($"OTP for {email}: {code}");
 
-    context.Response.Redirect("/verify");
+    return Results.Redirect("/verify");
   }
 
   private static RazorSlice ShowVerify()
@@ -163,7 +169,7 @@ public static partial class Routes
 
     var users = work.UserRepository.FindByEmail(email);
 
-    if(users.Any())
+    if (users.Any())
     {
       // Email already in use
       return;
@@ -195,8 +201,8 @@ public static partial class Routes
   {
     var userId = long.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     var user = work.UserRepository.Find(userId);
-    
-    if(!string.IsNullOrEmpty(user.Email))
+
+    if (!string.IsNullOrEmpty(user.Email))
     {
       // Email exists for the currently signed in user
       return;
@@ -207,14 +213,14 @@ public static partial class Routes
     var code = form["code"].ToString().Trim();
     var secret = user.OtpSecret;
 
-    if(string.IsNullOrEmpty(secret))
+    if (string.IsNullOrEmpty(secret))
     {
       return;
     }
 
     var isValid = NewTotp(secret).VerifyTotp(code, out _, new VerificationWindow(previous: 1));
 
-    if(!isValid)
+    if (!isValid)
     {
       // Invalid code
       return;
@@ -223,16 +229,16 @@ public static partial class Routes
     var email = form["email"].ToString().Trim().ToLowerInvariant();
     var users = work.UserRepository.FindByEmail(email);
 
-    if(users.Any())
+    if (users.Any())
     {
       // Email already in use
       return;
     }
-      
+
     user.Email = email;
     user.OtpEnabled = true;
     user.UpdatedAt = DateTime.Now;
-       
+
     work.UserRepository.Update(user);
     work.Commit();
 

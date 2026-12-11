@@ -23,11 +23,18 @@ builder.Services.AddScoped<IAuthUnitOfWork>(_ =>
   new AuthUnitOfWork(new SQLiteConnection(authConnectionString)));
 builder.Services.AddAuthenticationServices();
 builder.Services.AddAuthorizationServices();
+builder.Services.AddAntiforgery();
 
 var app = builder.Build();
 
+app.UseHttpMethodOverride(new HttpMethodOverrideOptions
+{
+  FormFieldName = "_method"
+});
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAntiforgery();
 app.UseStaticFiles();
 
 Todos.Features.StaticPages.Routes.MapRoutes(app);

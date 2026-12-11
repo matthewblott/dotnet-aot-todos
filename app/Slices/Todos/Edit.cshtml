@@ -1,0 +1,26 @@
+@inherits RazorSlice<Todos.Features.Todos.Models.EditModel>
+@implements IUsesLayout<Layout, LayoutModel>
+
+<form action="/todos/@Model.Todo.TodoId" method="post">
+  <input type="hidden" name="_method" value="PUT">
+  <input type="hidden" name="TodoId" value="@Model.Todo.TodoId">
+  <input type="hidden" name="CreatedAt" value="@Model.Todo.CreatedAt">
+  <label>Title
+    <input name="Title" value="@Model.Todo.Title">
+  </label>
+  <label>Details
+    <textarea name="Details">
+      @Model.Todo.Details
+    </textarea>
+  </label>
+  <button>Save</button>
+</form>
+
+<form action="/todos/@Model.Todo.TodoId" method="post">
+  <input type="hidden" name="_method" value="DELETE">
+  <button>Delete</button>
+</form>
+
+@functions {
+  public LayoutModel LayoutModel => new("Edit Todo");
+}
