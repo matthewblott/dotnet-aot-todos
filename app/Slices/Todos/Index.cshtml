@@ -5,7 +5,7 @@
   @foreach (var todo in Model.Todos)
   {
     <li>
-      <a href="/todos/@todo.TodoId">
+      <a href="/@CurrentUser.UserId/todos/@todo.TodoId">
         @todo.Title
       </a>
     </li>

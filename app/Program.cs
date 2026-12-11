@@ -11,26 +11,21 @@ builder.Services.AddOpenApi();
 var solutionFolder = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
 var storageFolder = Path.Combine(solutionFolder, "storage");
 var todosPath = Path.Combine(storageFolder, "todos.sqlite3"); 
-var connectionString = $"Data Source={todosPath}";
-
-builder.Services.AddScoped<IUnitOfWork>(_ =>
-  new UnitOfWork(new SQLiteConnection(connectionString)));
-
+var connStr = $"Data Source={todosPath}";
 var authPath = Path.Combine(storageFolder, "auth.sqlite3"); 
-var authConnectionString = $"Data Source={authPath}";
+var authConnStr = $"Data Source={authPath}";
 
-builder.Services.AddScoped<IAuthUnitOfWork>(_ =>
-  new AuthUnitOfWork(new SQLiteConnection(authConnectionString)));
+builder.Services.AddScoped<IUnitOfWork>(_ => new UnitOfWork(new SQLiteConnection(connStr)));
+builder.Services.AddScoped<IAuthUnitOfWork>(_ => new AuthUnitOfWork(new SQLiteConnection(authConnStr)));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddAuthenticationServices();
 builder.Services.AddAuthorizationServices();
 builder.Services.AddAntiforgery();
 
 var app = builder.Build();
 
-app.UseHttpMethodOverride(new HttpMethodOverrideOptions
-{
-  FormFieldName = "_method"
-});
+app.UseHttpMethodOverride(new HttpMethodOverrideOptions { FormFieldName = "_method" });
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

@@ -1,10 +1,14 @@
 @inherits RazorSlice
 
 @using System.Globalization;
-@using Microsoft.AspNetCore.Razor;
+@using Microsoft.AspNetCore.Antiforgery;
 @using Microsoft.AspNetCore.Http.HttpResults;
-@using Todos.Slices;
+@using Microsoft.AspNetCore.Razor;
 @using RazorSlices;
+@using Todos.Slices;
+
+@using Todos.Extensions
+@inject ICurrentUser CurrentUser
 
 @tagHelperPrefix __disable_tagHelpers__:
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers

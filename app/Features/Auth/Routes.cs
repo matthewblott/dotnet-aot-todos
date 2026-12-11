@@ -2,21 +2,19 @@ namespace Todos.Features.Auth;
 
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using OtpNet;
 using RazorSlices;
-using Microsoft.AspNetCore.Http;
 using Features.Auth.Data;
 using Features.Auth.Data.Entities;
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Mvc;
 
 public static partial class Routes
 {
   static Totp NewTotp(string secret) => new(Base32Encoding.ToBytes(secret), step: 300);
-
-  // var email = WebUtility.HtmlEncode(http.User.FindFirstValue(ClaimTypes.Email) ?? "guest");
 
   public static void MapRoutes(IEndpointRouteBuilder app)
   {
@@ -39,7 +37,9 @@ public static partial class Routes
     return Slices.Auth.SignIn.Create(tokens);
   }
 
-  private static IResult SignIn(HttpContext context, IFormCollection form, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
+  private static IResult SignIn(
+      HttpContext context,
+      IFormCollection form, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
     if (!antiforgery.IsRequestValidAsync(context).GetAwaiter().GetResult())
     {
@@ -92,7 +92,6 @@ public static partial class Routes
 
     var user = users.First();
     var code = form["code"].ToString().Trim();
-
     var isValid = NewTotp(user.OtpSecret).VerifyTotp(code, out _, new VerificationWindow(previous: 1));
 
     if (!isValid)

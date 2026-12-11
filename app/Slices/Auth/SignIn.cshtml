@@ -1,5 +1,5 @@
 @implements IUsesLayout<Layout, LayoutModel>
-@inherits RazorSliceHttpResult<Microsoft.AspNetCore.Antiforgery.AntiforgeryTokenSet>
+@inherits RazorSliceHttpResult<AntiforgeryTokenSet>
 
 <form method="post" action="/sign-in">
   <input type="hidden" name="@Model.FormFieldName" value="@Model.RequestToken">

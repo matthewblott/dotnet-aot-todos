@@ -1,7 +1,8 @@
 @inherits RazorSlice<Todos.Features.Todos.Models.NewModel>
 @implements IUsesLayout<Layout, LayoutModel>
 
-<form action="/todos" method="post">
+<form action="/@CurrentUser.UserId/todos" method="post">
+  <input type="hidden" name="@Model.Tokens.FormFieldName" value="@Model.Tokens.RequestToken">
   <label>Title
     <input name="Title" value="@Model.Todo.Title">
   </label>
