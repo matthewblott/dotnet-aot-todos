@@ -14,6 +14,8 @@ public static partial class Routes
 {
   static Totp NewTotp(string secret) => new(Base32Encoding.ToBytes(secret), step: 300);
 
+  // var email = WebUtility.HtmlEncode(http.User.FindFirstValue(ClaimTypes.Email) ?? "guest");
+
   // auth/guest
   // auth/add-email (get)
   // auth/add-email (post)
@@ -23,6 +25,7 @@ public static partial class Routes
   {
     app.MapGet("/sign-in", SignIn);
     app.MapPost("/sign-in", SendCode);
+    app.MapPost("/sign-in/guest", GuestSignIn);
     app.MapGet("/verify", EnterCode);
     app.MapPost("/verify", VerifyCode);
     app.MapGet("/sign-out", SignOut);
@@ -112,7 +115,33 @@ public static partial class Routes
     var identity = new ClaimsIdentity(
       [
         new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+        new Claim("DeviceToken", deviceToken),
         new Claim(ClaimTypes.Email, email),
+      ],
+      CookieAuthenticationDefaults.AuthenticationScheme
+    );
+
+    context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
+    context.Response.Redirect("/");
+  }
+
+  private static void GuestSignIn(HttpContext context, IUnitOfWork work)
+  {
+    var userId = Convert.ToInt32(work.UserRepository.Add(new User()));
+    var deviceToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+    var session = new Session
+    {
+      Devicetoken = deviceToken,
+      UserId = userId,
+    };
+
+    work.SessionRepository.Add(session);
+    work.Commit();
+
+    var identity = new ClaimsIdentity(
+      [
+        new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
         new Claim("DeviceToken", deviceToken),
       ],
       CookieAuthenticationDefaults.AuthenticationScheme
@@ -130,10 +159,17 @@ public static partial class Routes
   private static void DeleteSession(HttpContext context, IUnitOfWork work)
   {
     var deviceToken = context.User.FindFirstValue("DeviceToken") ?? string.Empty;
-    var session = work.SessionRepository.FindByToken(deviceToken).FirstOrDefault()!;
-    
-    work.SessionRepository.Remove(session);
-    // work.SessionRepository.DeleteByToken(deviceToken);
+
+    work.SessionRepository.DeleteByToken(deviceToken);
+
+    var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    var user = work.UserRepository.Find(userId);
+
+    if(string.IsNullOrEmpty(user.Email))
+    {
+      work.UserRepository.Remove(userId);
+    }
+
     work.Commit();  
     context.SignOutAsync();
     context.Response.Redirect("/");

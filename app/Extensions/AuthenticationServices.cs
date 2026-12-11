@@ -6,9 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authentication;
 using Todos.Features.Auth.Data;
 
-public static class ServiceCollectionExtensions
+public static partial class ServiceCollectionExtensions
 {
-  public static IServiceCollection AddCookieAuthentication(
+  public static IServiceCollection AddAuthenticationServices(
     this IServiceCollection services)
   {
     services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

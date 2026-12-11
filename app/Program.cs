@@ -10,6 +10,7 @@ builder.Services.AddOpenApi();
 
 // AppContext.BaseDirectory,
 var solutionFolder = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+// var solutionFolder = Directory.GetCurrentDirectory();
 var storageFolder = Path.Combine(solutionFolder, "storage");
 var todosPath = Path.Combine(storageFolder, "todos.sqlite3"); 
 var connectionString = $"Data Source={todosPath}";
@@ -22,8 +23,8 @@ var authConnectionString = $"Data Source={authPath}";
 
 builder.Services.AddScoped<IAuthUnitOfWork>(_ =>
   new AuthUnitOfWork(new SQLiteConnection(authConnectionString)));
-builder.Services.AddCookieAuthentication();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthenticationServices();
+builder.Services.AddAuthorizationServices();
 
 var app = builder.Build();
 
