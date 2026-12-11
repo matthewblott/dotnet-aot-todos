@@ -1,0 +1,10 @@
+@implements IUsesLayout<Layout, LayoutModel>
+
+<form method="post" action="/add-email">
+  <label>Email <input type="email" name="email" required autofocus></label>
+  <button>Send code</button>
+</form>
+
+@functions {
+  public LayoutModel LayoutModel => new("Add email");
+}

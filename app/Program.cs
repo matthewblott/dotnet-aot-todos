@@ -8,9 +8,7 @@ var builder = WebApplication.CreateSlimBuilder(args);
 
 builder.Services.AddOpenApi();
 
-// AppContext.BaseDirectory,
 var solutionFolder = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-// var solutionFolder = Directory.GetCurrentDirectory();
 var storageFolder = Path.Combine(solutionFolder, "storage");
 var todosPath = Path.Combine(storageFolder, "todos.sqlite3"); 
 var connectionString = $"Data Source={todosPath}";
