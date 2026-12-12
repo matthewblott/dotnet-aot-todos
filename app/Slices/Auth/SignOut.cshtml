@@ -1,6 +1,8 @@
 @implements IUsesLayout<Layout, LayoutModel>
+@inherits RazorSliceHttpResult<AntiforgeryTokenSet>
 
 <form method="post" action="/sign-out">
+  <input type="hidden" name="@Model.FormFieldName" value="@Model.RequestToken">
   <button>Sign out</button>
 </form>
 

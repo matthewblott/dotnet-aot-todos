@@ -38,8 +38,8 @@ public static partial class Routes
   }
 
   private static IResult SignIn(
-      HttpContext context,
-      IFormCollection form, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
+    HttpContext context,
+    IFormCollection form, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
     if (!antiforgery.IsRequestValidAsync(context).GetAwaiter().GetResult())
     {
@@ -71,12 +71,13 @@ public static partial class Routes
     return Results.Redirect("/verify");
   }
 
-  private static RazorSlice ShowVerify()
+  private static RazorSlice<AntiforgeryTokenSet> ShowVerify(HttpContext context, IAntiforgery antiforgery)
   {
-    return Slices.Auth.Verify.Create();
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    return Slices.Auth.Verify.Create(tokens);
   }
 
-  private static void Verify(HttpContext context, IUnitOfWork work)
+  private static IResult Verify(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
     var task = context.Request.ReadFormAsync();
     var form = task.Result;
@@ -87,7 +88,7 @@ public static partial class Routes
     if (isNew)
     {
       // User doesn't exist for the supplied email
-      return;
+      return Results.BadRequest();
     }
 
     var user = users.First();
@@ -97,7 +98,7 @@ public static partial class Routes
     if (!isValid)
     {
       // The supplied code isn't valid
-      return;
+      return Results.BadRequest();
     }
 
     user.OtpEnabled = true;
@@ -126,10 +127,10 @@ public static partial class Routes
     );
 
     context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
-    context.Response.Redirect("/");
+    return Results.Redirect("/");
   }
 
-  private static void GuestSignIn(HttpContext context, IUnitOfWork work)
+  private static IResult GuestSignIn(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
     var userId = Convert.ToInt32(work.UserRepository.Add(new User()));
     var deviceToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -152,15 +153,16 @@ public static partial class Routes
     );
 
     context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
-    context.Response.Redirect("/");
+    return Results.Redirect("/");
   }
 
-  private static RazorSlice ShowAddEmail()
+  private static RazorSlice<AntiforgeryTokenSet> ShowAddEmail(HttpContext context, IAntiforgery antiforgery)
   {
-    return Slices.Auth.AddEmail.Create();
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    return Slices.Auth.AddEmail.Create(tokens);
   }
 
-  private static void AddEmail(HttpContext context, IUnitOfWork work)
+  private static IResult AddEmail(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
     var task = context.Request.ReadFormAsync();
     var form = task.Result;
@@ -171,7 +173,7 @@ public static partial class Routes
     if (users.Any())
     {
       // Email already in use
-      return;
+      return Results.BadRequest();
     }
 
     var userId = long.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -188,15 +190,16 @@ public static partial class Routes
 
     Console.WriteLine($"OTP for {email}: {code}");
 
-    context.Response.Redirect("/add-email/verify");
+    return Results.Redirect("/add-email/verify");
   }
 
-  private static RazorSlice ShowEmailVerify(HttpContext context)
+  private static RazorSlice<AntiforgeryTokenSet> ShowEmailVerify(HttpContext context, IAntiforgery antiforgery)
   {
-    return Slices.Auth.VerifyEmail.Create();
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    return Slices.Auth.VerifyEmail.Create(tokens);
   }
 
-  private static void EmailVerify(HttpContext context, IUnitOfWork work)
+  private static IResult EmailVerify(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
     var userId = long.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     var user = work.UserRepository.Find(userId);
@@ -204,7 +207,7 @@ public static partial class Routes
     if (!string.IsNullOrEmpty(user.Email))
     {
       // Email exists for the currently signed in user
-      return;
+      return Results.BadRequest();
     }
 
     var task = context.Request.ReadFormAsync();
@@ -214,7 +217,7 @@ public static partial class Routes
 
     if (string.IsNullOrEmpty(secret))
     {
-      return;
+      return Results.BadRequest();
     }
 
     var isValid = NewTotp(secret).VerifyTotp(code, out _, new VerificationWindow(previous: 1));
@@ -222,7 +225,7 @@ public static partial class Routes
     if (!isValid)
     {
       // Invalid code
-      return;
+      return Results.BadRequest();
     }
 
     var email = form["email"].ToString().Trim().ToLowerInvariant();
@@ -231,7 +234,7 @@ public static partial class Routes
     if (users.Any())
     {
       // Email already in use
-      return;
+      return Results.BadRequest();
     }
 
     user.Email = email;
@@ -254,15 +257,16 @@ public static partial class Routes
     var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
     context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
-    context.Response.Redirect("/");
+    return Results.Redirect($"/");
   }
 
-  private static RazorSlice ShowSignOut()
+  private static RazorSlice<AntiforgeryTokenSet> ShowSignOut(HttpContext context, IAntiforgery antiforgery)
   {
-    return Slices.Auth.SignOut.Create();
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    return Slices.Auth.SignOut.Create(tokens);
   }
 
-  private static void SignOut(HttpContext context, IUnitOfWork work)
+  private static IResult SignOut(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
   {
     var deviceToken = context.User.FindFirstValue("DeviceToken") ?? string.Empty;
 
@@ -278,7 +282,7 @@ public static partial class Routes
 
     work.Commit();
     context.SignOutAsync();
-    context.Response.Redirect("/");
+    return Results.Redirect($"/");
   }
 
 }
