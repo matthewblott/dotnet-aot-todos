@@ -33,6 +33,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <RazorSlice Include="Features\**\*.cshtml"
+                Exclude="Features\**\_ViewImports.cshtml" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\generators\generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 

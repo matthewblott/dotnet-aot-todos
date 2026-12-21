@@ -2,7 +2,7 @@
 
 @implements IUsesLayout<_AppLayout, string>
 
-@using Todos.Slices.Todos;
+@using Todos.Features.Todos.Views;
 
 <section id="todos_element">
   @await RenderPartialAsync(_TodoPage.Create(Model))

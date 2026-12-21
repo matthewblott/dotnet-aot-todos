@@ -33,13 +33,13 @@ public static partial class Routes
 
   private static RazorSlice Index(HttpContext context)
   {
-    return Slices.Account.Index.Create();
+    return Views.Index.Create();
   }
 
   private static RazorSlice<AntiforgeryTokenSet> New(HttpContext context, IAntiforgery antiforgery)
   {
     var tokens = antiforgery.GetAndStoreTokens(context);
-    return Slices.Account.New.Create(tokens);
+    return Views.New.Create(tokens);
   }
 
   private static IResult Send(
@@ -88,7 +88,7 @@ public static partial class Routes
   private static RazorSlice<AntiforgeryTokenSet> Verify(string email, HttpContext context, IAntiforgery antiforgery)
   {
     var tokens = antiforgery.GetAndStoreTokens(context);
-    return Slices.Account.Verify.Create(tokens);
+    return Views.Verify.Create(tokens);
   }
 
   private static IResult Create(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
@@ -160,7 +160,7 @@ public static partial class Routes
   private static RazorSlice<AntiforgeryTokenSet> SignOut(HttpContext context, IAntiforgery antiforgery)
   {
     var tokens = antiforgery.GetAndStoreTokens(context);
-    return Slices.Account.SignOut.Create(tokens);
+    return Views.SignOut.Create(tokens);
   }
 
   private static IResult DeleteSession(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)
@@ -196,7 +196,7 @@ public static partial class Routes
   private static RazorSlice<AntiforgeryTokenSet> Delete(HttpContext context, IAntiforgery antiforgery)
   {
     var tokens = antiforgery.GetAndStoreTokens(context);
-    return Slices.Account.Delete.Create(tokens);
+    return Views.Delete.Create(tokens);
   }
 
   private static IResult DeleteAccount(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)

@@ -31,8 +31,8 @@ public static partial class Routes
     var model = work.TodoRepository.Page(page ?? 1, size ?? 10, orderBy: nameof(Todo.CreatedAt), true);
 
     return turboFrame is null
-      ? Slices.Todos.Index.Create(model)
-      : Slices.Todos._Frame.Create(model);
+      ? Views.Index.Create(model)
+      : Views._Frame.Create(model);
   }
 
   private static RazorSlice<NewModel> New(
@@ -44,7 +44,7 @@ public static partial class Routes
     {
       Tokens = antiforgery.GetAndStoreTokens(context),
     };
-    return Slices.Todos.New.Create(model);
+    return Views.New.Create(model);
   }
 
   private static IResult Create(
@@ -87,7 +87,7 @@ public static partial class Routes
       Tokens = antiforgery.GetAndStoreTokens(context),
     };
 
-    return Slices.Todos.Edit.Create(model);
+    return Views.Edit.Create(model);
   }
 
   private static IResult Update(

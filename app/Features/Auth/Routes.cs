@@ -42,13 +42,13 @@ public static partial class Routes
     }
 
     var tokens = antiforgery.GetAndStoreTokens(context);
-    return Slices.Auth.Index.Create(tokens);
+    return Views.Index.Create(tokens);
   }
 
   private static RazorSlice<AntiforgeryTokenSet> New(HttpContext context, IAntiforgery antiforgery)
   {
     var tokens = antiforgery.GetAndStoreTokens(context);
-    return Slices.Auth.New.Create(tokens);
+    return Views.New.Create(tokens);
   }
 
   private static IResult Send(
@@ -94,7 +94,7 @@ public static partial class Routes
   {
     Console.WriteLine($"Email from the query string is : {email}");
     var tokens = antiforgery.GetAndStoreTokens(context);
-    return Slices.Auth.Verify.Create(tokens);
+    return Views.Verify.Create(tokens);
   }
 
   private static IResult Create(HttpContext context, IAntiforgery antiforgery, [FromServices] IUnitOfWork work)

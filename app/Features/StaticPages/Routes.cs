@@ -21,21 +21,21 @@ public static partial class Routes
 
     if(user is null)
     {
-      return Slices.StaticPages.Index.Create();
+      return Views.Index.Create();
     }
     
     var userValue = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
     
     if(userValue is null)
     {
-      return Slices.StaticPages.Index.Create();
+      return Views.Index.Create();
     }
 
     var userId = long.Parse(userValue);
 
     if(userId == 0)
     {
-      return Slices.StaticPages.Index.Create();
+      return Views.Index.Create();
     }
 
     return Results.Redirect($"/{userId}");
@@ -47,21 +47,21 @@ public static partial class Routes
 
     if(user is null)
     {
-      return Slices.StaticPages.Info.Create();
+      return Views.Info.Create();
     }
     
     var userValue = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
     
     if(userValue is null)
     {
-      return Slices.StaticPages.Info.Create();
+      return Views.Info.Create();
     }
 
     var userId = long.Parse(userValue);
 
     if(userId == 0)
     {
-      return Slices.StaticPages.Info.Create();
+      return Views.Info.Create();
     }
 
     return Results.Redirect($"/{userId}");
@@ -69,17 +69,17 @@ public static partial class Routes
 
   private static RazorSlice Privacy()
   {
-    return Slices.StaticPages.Privacy.Create();
+    return Views.Privacy.Create();
   }
 
   private static RazorSlice Support()
   {
-    return Slices.StaticPages.Support.Create();
+    return Views.Support.Create();
   }
 
   private static RazorSlice Terms()
   {
-    return Slices.StaticPages.Terms.Create();
+    return Views.Terms.Create();
   }
 
 }
