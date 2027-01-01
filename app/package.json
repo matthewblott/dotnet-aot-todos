@@ -1,19 +1,13 @@
 {
   "private": true,
   "type": "module",
-  "scripts": {
-    "build:js": "vite build",
-    "build:css": "lightningcss --bundle --minify --sourcemap --targets '>= 0.25%' frontend/css/index.css -o wwwroot/css/application.css",
-    "build": "bun run build:css && bun run build:js",
-    "dev": "vite build --watch"
-  },
   "dependencies": {
-    "@hotwired/stimulus": "^3",
-    "@hotwired/turbo": "^8",
+    "@hotwired/stimulus": "^3.2.*",
+    "@hotwired/turbo": "^8.0.*",
     "@joemasilotti/bridge-components": "^0.13.*"
   },
   "devDependencies": {
     "lightningcss-cli": "^1.33.*",
-    "vite": "^6"
+    "vite": "^6.4.*"
   }
 }
